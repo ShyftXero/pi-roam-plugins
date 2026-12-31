@@ -1,0 +1,48 @@
+/* The fold and Load more: lines on the rail's own grid (its row paddings, icon column and gap; the fallbacks are for a
+ * rail that doesn't set them), as tall as its rows, a full touch target on a phone. */
+.fold {
+	display: grid;
+	grid-template-columns: var(--semantic-dimension-size-icon) minmax(0, 1fr) var(--semantic-dimension-size-icon);
+	align-items: center;
+	column-gap: var(--semantic-dimension-space-control-gap-large);
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline: var(--rail-row-start, 8px) var(--rail-row-end, 8px);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+}
+
+.more {
+	justify-content: flex-start;
+	inline-size: 100%;
+	padding-inline: var(--rail-row-start, 8px) var(--rail-row-end, 8px);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+@media (width < 48rem) {
+	.fold,
+	.more {
+		min-block-size: 44px;
+	}
+}
+
+.icon {
+	display: inline-flex;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.icon > svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.chevron {
+	transition: rotate var(--semantic-transition-movement-disclosure);
+}
+
+.fold[aria-expanded="false"] .chevron {
+	rotate: -90deg;
+}

@@ -1,0 +1,11 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "lotek.hidden",
+	"version": "0.1.0",
+	"title": "Hidden sessions",
+	"description": "Keep a session out of the coding sidebar without archiving it: Hide and Unhide in its row menu, and a Hidden list. Needs a Pi Roam with the two extension points named in the README.",
+	"requires": [
+		"pi.coding",
+		"pi.things"
+	]
+}
