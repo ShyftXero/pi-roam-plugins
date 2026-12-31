@@ -1,0 +1,14 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "lotek.systemterminal",
+	"version": "0.1.0",
+	"title": "System Terminal",
+	"description": "An owner-only persistent Ghostty terminal from the Coding sidebar, independent of the current chat.",
+	"requires": [
+		"pi.coding",
+		"pi.sessions",
+		"pi.transcript",
+		"rcarmo.webterm"
+	],
+	"default": "off"
+}

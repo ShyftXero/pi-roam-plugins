@@ -1,33 +1,25 @@
-# Hidden sessions
+# Pi Roam plugins
 
-A [Pi Roam](https://github.com/earendil-works/pi) plugin that keeps a session out of the coding sidebar without archiving
-it. A session's row menu gets **Hide** and **Unhide**, and a **Hidden** list above Archive shows what you hid. A hidden
-session keeps running. It also leaves Pinned, and goes back there when you unhide it.
+Plugins for [Pi Roam](https://github.com/earendil-works/pi).
 
-![Hide in a session's row menu](docs/hide-menu.png)
+| Plugin | What it does | Needs |
+|---|---|---|
+| [Hidden sessions](plugins/hidden/) `lotek.hidden` | Hide a session from the coding sidebar without archiving it | a patched Pi Roam |
+| [System Terminal](plugins/system-terminal/) `lotek.systemterminal` | An owner-only terminal from the sidebar, apart from the current chat | a patched Pi Roam, `rcarmo.webterm` |
+| [Ephemeral Chats](plugins/ephemeral/) `ephemeral` | Temporary chats that archive themselves and are **deleted for good** 10 days later | |
+| [Goal Dock](plugins/goal-dock/) `lotek.goaldock` | The current goal's controls above the composer | `rcarmo.goals`, `rcarmo.plan` |
 
-What it was made for: a terminal plugin that needs a session to run in. The terminal works while its session stays out
-of the way in Hidden. (The terminal is a separate plugin,
-[System Terminal](https://github.com/ShyftXero/pi-roam-system-terminal). The sessions shown are made up.)
+The patch is in [Hidden sessions](plugins/hidden/); the `rcarmo` plugins are in
+[rcarmo/pi-roam-plugins](https://github.com/rcarmo/pi-roam-plugins).
 
 ![A terminal in use while its session is in the Hidden list](docs/system-terminal.png)
 
-## It doesn't run on a released Pi Roam yet
+## Install
 
-It needs a small change to Pi Roam's `pi.coding` plugin, which is not upstream:
+```sh
+pi-roam plugin install git:github.com/ShyftXero/pi-roam-plugins
+pi-roam plugin on ephemeral    # each plugin starts off: turn on the ones you want
+```
 
-- `CodingRailExclusions`: a registry of predicates that keep session rows out of the sidebar's tree.
-- A `marks` argument for `RailAction.run`, so a plugin's menu item can set the reader's own marks.
-- The `Hidden` mark in the plugin's contract. It is in core because Pinned filters by it on the server.
-
-The change: [for main](https://github.com/earendil-works/pi/compare/main...ShyftXero:pi:feat/coding-rail-seams),
-[for 1.12.0](https://github.com/ShyftXero/pi/tree/port/1.12.0-rail-seams).
-
-With a Pi Roam built from one of those branches, clone this repository and run `pi-roam plugin install <folder>`.
-
-## Known gaps
-
-- The Hidden list closes again on a page reload.
-- After Hide or Unhide, keyboard focus isn't moved to the row's new place.
-- English only.
-- Tested in Chromium, mostly at phone size; not in Safari.
+MIT. Goal Dock contains declarations from rcarmo/pi-roam-plugins, also MIT
+([licence](plugins/goal-dock/UPSTREAM-LICENSE.txt)).

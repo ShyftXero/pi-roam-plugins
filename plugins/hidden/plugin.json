@@ -7,5 +7,6 @@
 	"requires": [
 		"pi.coding",
 		"pi.things"
-	]
+	],
+	"default": "off"
 }

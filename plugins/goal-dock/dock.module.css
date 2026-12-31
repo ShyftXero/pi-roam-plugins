@@ -1,0 +1,37 @@
+/* The conversation tray (tray.ts): chips on the line of Roam's Subagents summary, above the composer. Alone, it starts
+ * where the composer's field starts, as the Subagents bar does; inside that bar its items are the bar's own. */
+.tray { display:flex; align-items:center; gap:var(--semantic-dimension-space-gap-x-small); min-inline-size:0; margin-inline:calc(-1 * var(--transcript-composer-hang-inset, 0px)); color:var(--semantic-color-text-secondary); font:var(--semantic-typography-ui-secondary); }
+.tray[data-in-bar],.traySlot { display:contents; }
+/* Fallback when Roam's dock line is gone: the item's slot becomes a row just above the composer input. */
+.traySlot[data-fallback] { display:flex; align-items:center; padding:.1rem 0 .35rem; }
+.item { display:flex; flex:none; align-items:center; min-inline-size:0; }
+/* As the Subagents summary: Elanor's soft chip with the composer's corners. */
+.item .chip { border-radius:var(--semantic-dimension-radius-small); font:var(--semantic-typography-ui-secondary); cursor:pointer; }
+.chipTitle { color:var(--semantic-color-text-secondary); }
+.chip[data-state='active'] .chipTitle { color:var(--semantic-color-text-primary); }
+.chipState { color:var(--semantic-color-text-secondary); white-space:nowrap; }
+.chipState::before { content:"\00b7"; padding-inline:var(--semantic-dimension-space-gap-x-small); }
+.controls button,.details { border:1px solid color-mix(in srgb,currentColor 28%,transparent); border-radius:.33rem; background:transparent; color:inherit; cursor:pointer; font:inherit; padding:.25rem .46rem; }
+.dot { display:block; inline-size:.5rem; block-size:.5rem; margin:auto; border-radius:50%; background:#bc7a20; }
+.dot[data-state='active'],.dot[data-state='complete'] { background:#259978; }
+.drawer { box-sizing:border-box; inline-size:min(27rem,calc(100vw - 2rem)); max-block-size:min(70vh,30rem,var(--available-height,100vh)); overflow:auto; padding:.85rem; border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:.55rem; background: var(--semantic-color-background-surface, Canvas); color:var(--semantic-color-text-primary,CanvasText); box-shadow:0 6px 22px #0003; }
+.title { margin:0 0 .35rem; font-size:1rem; font-weight:700; }
+.objective,.note,.confirm p { margin:.35rem 0; overflow-wrap:anywhere; }
+.objective { font-weight:600; }
+.note,.meter,.confirm p { font-size:.85rem; }
+.meter { display:flex; justify-content:space-between; gap:.5rem; margin:.6rem 0 .2rem; }
+.drawer progress { inline-size:100%; block-size:.6rem; accent-color:#259978; }
+.controls { display:flex; flex-wrap:wrap; gap:.45rem; margin-block:.65rem; }
+.details { margin-block:.25rem; font-size:.85rem; }
+.drawer button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.drawer button:disabled { opacity:.55; cursor:wait; }
+.checklist { border-block-start:1px solid color-mix(in srgb,currentColor 20%,transparent); margin-block:.6rem; padding-block-start:.55rem; }
+.listHead,.add,.checklist li { display:flex; align-items:center; justify-content:space-between; gap:.45rem; }
+.listHead h3 { margin:0; font-size:.94rem; }.listHead span { font-size:.8rem; }
+.checklist ul { margin:.35rem 0; padding:0; list-style:none; }
+.checklist li { padding:.3rem 0; border-block-end:1px solid color-mix(in srgb,currentColor 14%,transparent); font-size:.86rem; }
+.checklist label { display:flex; align-items:start; gap:.45rem; min-inline-size:0; overflow-wrap:anywhere; }
+.checklist button,.add input { border:1px solid color-mix(in srgb,currentColor 30%,transparent); border-radius:.3rem; background:transparent; color:inherit; font:inherit; padding:.3rem .4rem; }
+.checklist button { cursor:pointer; }.add { margin-block:.45rem; }.add input { flex:1; min-inline-size:0; }
+.paneChecklist { padding:.55rem .8rem .1rem; }
+.paneChecklist .checklist { border-block-start:0; margin-block:0; }

@@ -1,0 +1,66 @@
+// The plugin's texts people read: the kinds' titles, tick labels, and the temporary-chat banner.
+
+import { ephemeralPlugin } from "./plugin.ts";
+
+export const messages = ephemeralPlugin.messages({
+	en: {
+		boardTitle: "Ephemeral Chats",
+		tagTitle: "Temporary chat",
+		tickRead: "Read",
+		tickEdit: "Edit archive delay",
+		archiveDelay: "Archive after",
+		delayNote:
+			"Applies to newly marked temporary chats. Existing timers don’t change. The hourly sweep may archive a chat up to an hour after it’s due.",
+		delayCount: "Amount",
+		delayUnit: "Unit",
+		hour: "Hour",
+		day: "Day",
+		week: "Week",
+		hours: "Hours",
+		days: "Days",
+		weeks: "Weeks",
+		save: "Save",
+		saving: "Saving…",
+		delayError: (max: number) => `Enter a whole number from 1 to ${max}.`,
+		tickUse: "Use",
+		banner: "Temporary",
+		archives: "archives",
+		expired: "archiving soon",
+		toggleOn: "Make this chat temporary",
+		toggleOff: "Temporary chat on — tap to turn off",
+		newTemporary: "New temporary chat",
+		view: "Temporary chat",
+		boardBlurb:
+			"Sessions tagged ephemeral auto-archive after their lifetime and are deleted 10 days later. An hourly sweep processes them.",
+	},
+	de: {
+		boardTitle: "Flüchtige Chats",
+		tagTitle: "Temporärer Chat",
+		tickRead: "Lesen",
+		tickEdit: "Archivierungsfrist bearbeiten",
+		archiveDelay: "Archivieren nach",
+		delayNote:
+			"Gilt für neu als temporär markierte Chats. Bestehende Fristen bleiben unverändert. Durch den stündlichen Durchlauf kann die Archivierung bis zu einer Stunde später erfolgen.",
+		delayCount: "Anzahl",
+		delayUnit: "Einheit",
+		hour: "Stunde",
+		day: "Tag",
+		week: "Woche",
+		hours: "Stunden",
+		days: "Tage",
+		weeks: "Wochen",
+		save: "Speichern",
+		saving: "Wird gespeichert…",
+		delayError: (max: number) => `Gib eine ganze Zahl von 1 bis ${max} ein.`,
+		tickUse: "Nutzen",
+		banner: "Temporär",
+		archives: "archiviert",
+		expired: "wird bald archiviert",
+		toggleOn: "Chat temporär machen",
+		toggleOff: "Temporärer Chat aktiv — zum Ausschalten tippen",
+		newTemporary: "Neuer temporärer Chat",
+		view: "Temporärer Chat",
+		boardBlurb:
+			"Als flüchtig markierte Sitzungen werden nach ihrer Lebensdauer archiviert und 10 Tage später gelöscht. Ein stündlicher Durchlauf verarbeitet sie.",
+	},
+});

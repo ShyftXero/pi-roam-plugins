@@ -1,0 +1,13 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "lotek.goaldock",
+	"version": "0.2.0",
+	"title": "Goal Dock",
+	"description": "Native Goals controls in the conversation tray above the Roam composer, beside Subagents, shown only when a goal is present.",
+	"requires": [
+		"pi.transcript",
+		"rcarmo.goals",
+		"rcarmo.plan"
+	],
+	"default": "off"
+}

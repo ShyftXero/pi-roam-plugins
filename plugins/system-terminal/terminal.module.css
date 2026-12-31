@@ -1,0 +1,58 @@
+.trigger { display:inline-grid; place-items:center; inline-size:1.9rem; block-size:1.9rem; border:0; border-radius:.4rem; color:inherit; background:transparent; cursor:pointer; }
+.trigger:hover,.trigger:focus-visible { background:color-mix(in srgb,currentColor 12%,transparent); }
+.stage { position:fixed; z-index:calc(var(--semantic-number-layer-overlay,100) - 1); inset:0 auto auto 0; width:100vw; height:100dvh; box-sizing:border-box; padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); pointer-events:none; }
+.area { position:relative; width:100%; height:100%; }
+.dialog { position:absolute; pointer-events:auto; display:grid; grid-template-rows:auto minmax(0,1fr) auto; box-shadow:0 8px 48px #0005; box-sizing:border-box; padding:0; border:1px solid color-mix(in srgb,currentColor 30%,transparent); border-radius:.7rem; background:#0a0a0a; color:#ecf0ed; color-scheme:dark; container-type:inline-size;
+  /* Ghostty paints its canvas from these inherited tokens, not the overlay background. */
+  --semantic-color-background-surface:#000;
+  --semantic-color-background-canvas:#000;
+  --semantic-color-background-primary:#101211;
+  --semantic-color-background-fill-secondary:#171b19;
+  --semantic-color-background-fill-selected:#234b3b;
+  --semantic-color-text-primary:#ecf0ed;
+  --semantic-color-text-secondary:#acb9b1;
+  --semantic-color-text-link:#83e5ad;
+  --semantic-color-accent-primary:#83e5ad;
+  /* Webterm uses Elanor icon buttons, which read icon tokens rather than text tokens. */
+  --semantic-color-icon-primary:#ecf0ed;
+  --semantic-color-icon-secondary:#acb9b1;
+  --semantic-color-icon-on-primary-fill:#ecf0ed;
+  --semantic-color-icon-on-selected-fill:#fff;
+  --semantic-color-background-fill-ghost-neutral:transparent;
+  --semantic-color-background-fill-ghost-neutral-hover:#26352e;
+  --semantic-color-background-fill-ghost-neutral-active:#354c40;
+  --semantic-color-focus-ring:#83e5ad;
+  --semantic-color-border-primary:#55635b;
+  --semantic-color-border-secondary:#303934;
+}
+.header { display:flex; align-items:center; justify-content:space-between; gap:.65rem; padding:.6rem .9rem; border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent); }
+.header h2,.header p { margin:0; }.header p { font-size:.83rem; }.header button,.body>button { color:inherit; border:1px solid currentColor; border-radius:.4rem; padding:.35rem .62rem; background:transparent; font:inherit; cursor:pointer; }
+.fitBoundary { position:relative; min-block-size:0; min-inline-size:0; overflow:hidden; }
+.body { position:absolute; top:0; left:0; width:100%; height:100%; min-block-size:0; min-inline-size:0; display:flex; flex-direction:column; }
+.body>p { margin:.8rem; }
+
+.full { box-sizing:border-box; padding:.25rem .55rem; inline-size:100%; }
+.full .trigger { display:flex; justify-content:flex-start; gap:.55rem; inline-size:100%; min-block-size:2.3rem; padding:.35rem .55rem; border:1px solid color-mix(in srgb,currentColor 20%,transparent); font:inherit; text-align:start; }
+.compact .trigger span { display:none; }
+
+.dialog[data-maximized] { border-radius:0; grid-template-rows:auto minmax(0,1fr); }
+.header { padding:.25rem .5rem; gap:.4rem; }
+.title { flex:1 1 auto; min-width:0; padding:.25rem; user-select:none; touch-action:none; cursor:move; }
+.title h2,.title p { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dialog[data-maximized] .title { cursor:default; }
+.header button { display:inline-flex; align-items:center; justify-content:center; flex:none; min-height:36px; min-width:36px; }
+.header button:hover,.grip:hover { background:var(--semantic-color-background-fill-ghost-neutral-hover); }
+.title:focus-visible,.header button:focus-visible,.grip:focus-visible { outline:2px solid var(--semantic-color-focus-ring); outline-offset:-2px; }
+.gripBar { display:flex; justify-content:flex-end; border-top:1px solid var(--semantic-color-border-secondary); }
+.grip { display:grid; place-items:center; width:32px; height:18px; color:var(--semantic-color-icon-secondary); cursor:nwse-resize; user-select:none; touch-action:none; }
+@container (max-width: 620px) {
+  .title p { display:none; }
+  .title h2 { font-size:1rem; }
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .header { padding:0 .25rem; gap:.2rem; }
+  .header button,.title { min-height:44px; box-sizing:border-box; }
+  .title { display:flex; flex-direction:column; justify-content:center; }
+  .header button { min-width:44px; }
+  .grip { width:48px; height:32px; }
+}
