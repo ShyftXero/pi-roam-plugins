@@ -4,6 +4,13 @@ A [Pi Roam](https://github.com/earendil-works/pi) plugin that keeps a session ou
 it. A session's row menu gets **Hide** and **Unhide**, and a **Hidden** list above Archive shows what you hid. A hidden
 session keeps running. It also leaves Pinned, and goes back there when you unhide it.
 
+![Hide in a session's row menu](docs/hide-menu.png)
+
+What it was made for: a terminal plugin that needs a session to run in. The terminal works while its session stays out
+of the way in Hidden. (The terminal is a separate plugin, not in this repository. The sessions shown are made up.)
+
+![A terminal in use while its session is in the Hidden list](docs/system-terminal.png)
+
 ## It doesn't run on a released Pi Roam yet
 
 It needs a small change to Pi Roam's `pi.coding` plugin, which is not upstream:
@@ -22,4 +29,4 @@ With a Pi Roam built from one of those branches, clone this repository and run `
 - The Hidden list closes again on a page reload.
 - After Hide or Unhide, keyboard focus isn't moved to the row's new place.
 - English only.
-- Tested in Chromium at phone size only; not in Safari.
+- Tested in Chromium, mostly at phone size; not in Safari.
