@@ -1,4 +1,4 @@
-# Hidden sessions for Pi Roam
+# Hidden sessions
 
 A [Pi Roam](https://github.com/earendil-works/pi) plugin that keeps a session out of the coding sidebar without archiving
 it. A session's row menu gets **Hide** and **Unhide**, and a **Hidden** list above Archive shows what you hid. A hidden
@@ -22,4 +22,4 @@ With a Pi Roam built from one of those branches, clone this repository and run `
 - The Hidden list closes again on a page reload.
 - After Hide or Unhide, keyboard focus isn't moved to the row's new place.
 - English only.
-- Tested in Chromium at desktop and phone size, not in Safari.
+- Tested in Chromium at phone size only; not in Safari.

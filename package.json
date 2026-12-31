@@ -1,7 +1,7 @@
 {
 	"name": "lotek-hidden",
 	"version": "0.1.0",
-	"description": "Hidden sessions as a Pi Roam extension.",
+	"description": "Keep a session out of the coding sidebar without archiving it: Hide and Unhide in its row menu, and a Hidden list. Needs a Pi Roam with the two extension points named in the README.",
 	"keywords": [
 		"pi-roam-plugin"
 	],
