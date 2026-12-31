@@ -7,7 +7,8 @@ session keeps running. It also leaves Pinned, and goes back there when you unhid
 ![Hide in a session's row menu](docs/hide-menu.png)
 
 What it was made for: a terminal plugin that needs a session to run in. The terminal works while its session stays out
-of the way in Hidden. (The terminal is a separate plugin, not in this repository. The sessions shown are made up.)
+of the way in Hidden. (The terminal is a separate plugin,
+[System Terminal](https://github.com/ShyftXero/pi-roam-system-terminal). The sessions shown are made up.)
 
 ![A terminal in use while its session is in the Hidden list](docs/system-terminal.png)
 
