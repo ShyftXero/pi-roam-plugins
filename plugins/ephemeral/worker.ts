@@ -5,7 +5,7 @@
 //   - unmark: takes the mark off.
 //   - status: when this chat will archive and be deleted.
 //   - sweep:  archives every ephemeral chat past its lifetime, and deletes those archived 10+ days ago. The sweep runs
-//             as its caller. The hourly server sweep runs separately and does not call this tool.
+//             as its caller. The server sweep runs separately and does not call this tool.
 //
 // The plugin's store is served on the server; a worker reaches it only through the board's methods (`theBoard`). The
 // harness work (making the tag, removing it, archiving and removing sessions) is done here with the session's `here`
@@ -37,14 +37,14 @@ import {
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Board, Tag, type TagId } from "./contract.ts";
-import { DAY } from "./lifetime.ts";
+import { DAY, expectedArchiveAt, nextSweepAt } from "./lifetime.ts";
 import { processSweep } from "./sweep.ts";
-import { archivesAt, DELETE_AFTER_DAYS, deletesAt, LIFETIMES } from "./sweep-plan.ts";
+import { archivesAt, DELETE_AFTER_DAYS, deletesAt, isWorking, LIFETIMES } from "./sweep-plan.ts";
 
 export default defineFacet((_host, self) => {
 	thingTools(self, Board, {
 		description:
-			"Ephemeral chats: mark the session you are in as a burner that auto-archives after the configured lifetime " +
+			"Ephemeral chats: mark the session you are in as a burner that auto-archives after the configured idle period (or an explicit fixed lifetime) " +
 			"and is permanently deleted 10 days after it archives.",
 		tools: ({ here }) => [mark(here), unmark(here), status(here), sweep(here)],
 	});
@@ -93,7 +93,7 @@ function mark(here: SessionObjects["here"]) {
 	return defineTool({
 		name: "mark",
 		description:
-			"Marks this chat temporary using the default archive delay from Settings, or an explicit `days` override (1, 3 or 7). " +
+			"Marks this chat temporary using the inactivity delay from Settings, or a fixed `days` override (1, 3 or 7). " +
 			"Call again to reset the lifetime. Answers `{ session, ttlMs, days, createdAt, archivesAt, deletesAt }` " +
 			"(timestamps are epoch ms, and deletesAt is an estimate until the sweep archives the chat).",
 		parameters: obj({ days: opt(int({ min: 1, max: 7 })) }),
@@ -163,9 +163,9 @@ function status(here: SessionObjects["here"]) {
 	return defineTool({
 		name: "status",
 		description:
-			"Tells whether the chat you are in is ephemeral and, if so, when it archives and is deleted. Answers " +
-			"`{ ephemeral, ttlMs, days, createdAt, archivesAt, archivedAt, deletesAt, state }` (times are epoch ms; 0 and " +
-			'"" when not ephemeral, archivedAt/deletesAt 0 until it archives).',
+			"Tells whether this chat is ephemeral and its schedule (epoch ms). `archivesAt` is the eligibility deadline, " +
+			"`expectedArchiveAt` is the estimated sweep time (0 when busy or not scheduled), and `nextSweepAt` is the next server sweep. " +
+			"`idle` tells whether messages and completed replies reset the deadline.",
 		parameters: obj({}),
 		structuredOutputSchema: obj({
 			ephemeral: bool(),
@@ -173,6 +173,9 @@ function status(here: SessionObjects["here"]) {
 			ttlMs: int(),
 			createdAt: int(),
 			archivesAt: int(),
+			expectedArchiveAt: int(),
+			nextSweepAt: int(),
+			idle: bool(),
 			archivedAt: int(),
 			deletesAt: int(),
 			state: str(),
@@ -183,6 +186,8 @@ function status(here: SessionObjects["here"]) {
 					const session = here.info.value.workspace;
 					const board = await theBoard(here, ctx);
 					const row = await board.rowOf({ session }, ctx);
+					const now = Date.now();
+					const next = nextSweepAt(now);
 					if (row === null) {
 						return {
 							ephemeral: false,
@@ -190,17 +195,32 @@ function status(here: SessionObjects["here"]) {
 							ttlMs: 0,
 							createdAt: 0,
 							archivesAt: 0,
+							expectedArchiveAt: 0,
+							nextSweepAt: next,
+							idle: false,
 							archivedAt: 0,
 							deletesAt: 0,
 							state: "",
 						};
+					}
+					const activity = row.state === "active" ? await here.activity?.watch(ctx) : undefined;
+					let due: number;
+					let expected = 0;
+					try {
+						due = archivesAt(row, activity?.value.touchedAt);
+						if (activity !== undefined && !isWorking(activity.value)) expected = expectedArchiveAt(due, now);
+					} finally {
+						await activity?.stop();
 					}
 					return {
 						ephemeral: true,
 						days: row.ttlMs / DAY,
 						ttlMs: row.ttlMs,
 						createdAt: row.createdAt,
-						archivesAt: archivesAt(row),
+						archivesAt: due,
+						expectedArchiveAt: expected,
+						nextSweepAt: next,
+						idle: row.idle,
 						archivedAt: row.archivedAt,
 						deletesAt: deletesAt(row),
 						state: row.state,

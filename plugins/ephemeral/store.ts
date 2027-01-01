@@ -1,7 +1,8 @@
-// The ephemeral-chats store: one row per ephemeral session (the sweep's index, which outlives the session's archival)
-// and one row per tag thing (the two values the banner reads). Server code of this plugin only; it checks no caller.
+// The ephemeral-chats store: one row per ephemeral session (the sweep's index, which outlives the session's archival).
+// The countdown reads the same index by tag. The old tags table is kept only for legacy cleanup.
 import {
 	arr,
+	bool,
 	eq,
 	evolveTable,
 	type FacetHost,
@@ -21,22 +22,24 @@ import { SessionRow, TagId } from "./contract.ts";
 import { ArchiveDelay, DAY, DEFAULT_DELAY } from "./lifetime.ts";
 import { ephemeralPlugin } from "./plugin.ts";
 
-/** The plugin's store: the sessions index, the tags' values, its queries and its writes. */
+/** The plugin's store: the sessions index and saved default archive delay. */
 export const EphemeralStore = ephemeralPlugin.local("store", {
-	version: 3,
+	version: 4,
 	params: {},
 	members: {
 		archiveDelay: queries(ArchiveDelay, { current: obj({}) }),
 		getArchiveDelay: method(obj({}), ArchiveDelay),
 		setArchiveDelay: method(ArchiveDelay),
 		/** Tag `tag`'s values; none while never set. */
-		tag: queries(obj({ ttlMs: int(), createdAt: int() }), { one: obj({ tag: TagId }) }),
+		tag: queries(obj({ ttlMs: int(), createdAt: int(), idle: bool(), archivedAt: int() }), {
+			one: obj({ tag: TagId }),
+		}),
 		/** Every ephemeral session's row (the sweep reads them all). */
 		sessions: method(obj({}), arr(SessionRow)),
 		rowOf: method(obj({ session: WorkspaceId }), union([SessionRow, nul()])),
 		/** Marks a session ephemeral (upsert): active, not yet archived. */
 		markSession: method(
-			obj({ session: WorkspaceId, parent: WorkspaceId, tag: TagId, ttlMs: int(), createdAt: int() }),
+			obj({ session: WorkspaceId, parent: WorkspaceId, tag: TagId, ttlMs: int(), createdAt: int(), idle: bool() }),
 		),
 		/** Records a session's archival. */
 		archiveSession: method(obj({ session: WorkspaceId, archivedAt: int() })),
@@ -44,8 +47,6 @@ export const EphemeralStore = ephemeralPlugin.local("store", {
 		clearSession: method(obj({ session: WorkspaceId })),
 		/** Removes the session row carrying tag `tag`. Safe to repeat. */
 		clearSessionByTag: method(obj({ tag: TagId })),
-		/** Sets a tag's values. */
-		setTag: method(obj({ tag: TagId, ttlMs: int(), createdAt: int() })),
 		/** Removes a tag's row. Safe to repeat. */
 		clearTag: method(obj({ tag: TagId })),
 	},
@@ -74,7 +75,7 @@ export const TagsV1 = ephemeralPlugin.table("tags", {
 });
 
 // Convert the two existing tables in place; do not move deadlines or reset archival state.
-const Sessions = evolveTable(SessionsV1, (t) =>
+const SessionsV2 = evolveTable(SessionsV1, (t) =>
 	t
 		.add("ttlMs", int({ default: DAY }))
 		.rows(({ ttlDays }) => ({ ttlMs: ttlDays * DAY }))
@@ -86,6 +87,9 @@ const Tags = evolveTable(TagsV1, (t) =>
 		.rows(({ ttlDays }) => ({ ttlMs: ttlDays * DAY }))
 		.drop("ttlDays"),
 );
+
+// Preserve pre-upgrade fixed timers; only a new default mark opts into inactivity.
+const Sessions = evolveTable(SessionsV2, (t) => t.add("idle", bool({ default: false })));
 
 const Settings = ephemeralPlugin.table("settings", {
 	version: 1,
@@ -117,9 +121,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					return null;
 				}, ctx),
 			tag: self.queries(
-				tags,
-				{ map: ({ ttlMs, createdAt }) => ({ ttlMs, createdAt }), reads: ["ttlMs", "createdAt"] },
-				{ one: ({ tag }: { tag: TagId }) => query(Tags).where((row) => eq(row.tag, tag)) },
+				sessions,
+				{
+					map: ({ ttlMs, createdAt, idle, archivedAt }) => ({ ttlMs, createdAt, idle, archivedAt }),
+					reads: ["ttlMs", "createdAt", "idle", "archivedAt"],
+				},
+				{ one: ({ tag }: { tag: TagId }) => query(Sessions).where((row) => eq(row.tag, tag)) },
 			),
 			sessions: (_args, ctx) =>
 				self.tx(async (tx) => {
@@ -128,9 +135,9 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					return out;
 				}, ctx),
 			rowOf: ({ session }, ctx) => self.tx(async (tx) => (await tx.get(sessions, { session })) ?? null, ctx),
-			markSession: ({ session, parent, tag, ttlMs, createdAt }, ctx) =>
+			markSession: ({ session, parent, tag, ttlMs, createdAt, idle }, ctx) =>
 				self.tx(async (tx) => {
-					tx.put(sessions, { session, parent, tag, ttlMs, createdAt, archivedAt: 0, state: "active" });
+					tx.put(sessions, { session, parent, tag, ttlMs, createdAt, idle, archivedAt: 0, state: "active" });
 					return null;
 				}, ctx),
 			archiveSession: ({ session, archivedAt }, ctx) =>
@@ -147,11 +154,6 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			clearSessionByTag: ({ tag }, ctx) =>
 				self.tx(async (tx) => {
 					tx.deleteWhere(sessions, (row) => eq(row.tag, tag));
-					return null;
-				}, ctx),
-			setTag: ({ tag, ttlMs, createdAt }, ctx) =>
-				self.tx(async (tx) => {
-					tx.put(tags, { tag, ttlMs, createdAt });
 					return null;
 				}, ctx),
 			clearTag: ({ tag }, ctx) =>

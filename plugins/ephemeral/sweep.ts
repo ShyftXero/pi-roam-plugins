@@ -12,7 +12,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import type { TagId } from "./contract.ts";
 import { DAY } from "./lifetime.ts";
-import { archivesAt, DELETE_AFTER_DAYS, deletesAt, type Row, sweepPlan } from "./sweep-plan.ts";
+import { archivesAt, DELETE_AFTER_DAYS, deletesAt, isWorking, type Row, sweepPlan } from "./sweep-plan.ts";
 
 type SweepCtx = Ctx<PiRoamPrincipal>;
 const SESSION_KIND = "pi.sessions.session";
@@ -34,28 +34,41 @@ export async function processSweep(index: SweepIndex, ctx: SweepCtx, now = Date.
 	for (const row of plan.archive) {
 		ctx.abortSignal?.throwIfAborted();
 		try {
-			const info = (await ctx.get(Workspace, { workspace: row.session })).info.value;
+			const workspace = await ctx.get(Workspace, { workspace: row.session });
+			const info = workspace.info.value;
 			const mover = withTicks(await ctx.get(Workspace, { workspace: row.parent }), "move");
-			const current = await index.rowOf({ session: row.session }, ctx);
 			if (
 				!info.present ||
 				info.kind !== SESSION_KIND ||
 				info.parent !== row.parent ||
 				mover === undefined ||
-				current?.tag !== row.tag ||
-				current.state !== "active" ||
-				now < archivesAt(current)
+				!workspace.activity
 			) {
 				skipped.push(row.session);
 				continue;
 			}
-			const result = await mover.archiveWorkspace({ workspace: row.session, archived: true }, ctx);
-			if (!result.archived) {
-				skipped.push(row.session);
-				continue;
+			// Follow the session's persisted message/run facts, not browser presence or the worker itself.
+			const activity = await workspace.activity.watch(ctx);
+			try {
+				const current = await index.rowOf({ session: row.session }, ctx);
+				if (
+					current?.tag === row.tag &&
+					current.state === "active" &&
+					!isWorking(activity.value) &&
+					now >= archivesAt(current, activity.value.touchedAt)
+				) {
+					ctx.abortSignal?.throwIfAborted();
+					const result = await mover.archiveWorkspace({ workspace: row.session, archived: true }, ctx);
+					if (result.archived) {
+						await index.archiveSession({ session: row.session, archivedAt: Math.max(now, Date.now()) }, ctx);
+						archived.push(row.session);
+						continue;
+					}
+				}
+			} finally {
+				await activity.stop();
 			}
-			await index.archiveSession({ session: row.session, archivedAt: Math.max(now, Date.now()) }, ctx);
-			archived.push(row.session);
+			skipped.push(row.session);
 		} catch {
 			skipped.push(row.session);
 		}

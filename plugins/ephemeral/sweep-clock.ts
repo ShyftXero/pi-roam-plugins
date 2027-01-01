@@ -8,19 +8,22 @@ import {
 	withAbortSignal,
 } from "@earendil-works/pi-roam/v1";
 import { People, ServerRuntime } from "@earendil-works/pi-roam/v1/server";
-import { HOUR } from "./lifetime.ts";
+import { nextSweepAt, SWEEP_INTERVAL } from "./lifetime.ts";
 import { ephemeralPlugin } from "./plugin.ts";
 import { EphemeralStore } from "./store.ts";
 import { processSweep } from "./sweep.ts";
 
 const PASS_TIMEOUT_MS = 5 * 60_000;
 
-export function serveSweepClock(host: FacetHost<PiRoamPrincipal>, interval = HOUR): void {
+export function serveSweepClock(host: FacetHost<PiRoamPrincipal>, interval = SWEEP_INTERVAL): void {
 	contribute(host, ephemeralPlugin.id("sweep-clock"), (self) => {
 		const runtime = self.registry(ServerRuntime);
 		const store = self.get(EphemeralStore, {});
 		self.onLive(async (live) => {
 			while (!live.abortSignal?.aborted) {
+				const now = Date.now();
+				await sleep(nextSweepAt(now, interval) - now, live);
+				if (live.abortSignal?.aborted) break;
 				try {
 					const pass = withAbortSignal(AbortSignal.timeout(PASS_TIMEOUT_MS), live);
 					const { host } = runtime.value;
@@ -43,7 +46,6 @@ export function serveSweepClock(host: FacetHost<PiRoamPrincipal>, interval = HOU
 				} catch (error) {
 					if (!live.abortSignal?.aborted) reportError("ephemeral: scheduled sweep", error, live);
 				}
-				await sleep(interval, live);
 			}
 		});
 	});

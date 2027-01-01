@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0]
+
+- See when a temporary chat is expected to archive directly beneath its composer, including on phones. See the next server sweep in Ephemeral Chats settings.
+- New default marks archive after one hour without a new message or completed reply. Active replies defer archival; opening a chat doesn’t extend its timer. Saved delay settings and existing fixed timers are preserved.
+- The zero-model server sweep now runs every minute, not hourly. Deletion remains 10 days after archival.
+
 ## [0.5.0]
 
 - The hourly sweep now runs inside the Pi server: no routine, chat session, or model call. Turn off the old **Sweep ephemeral chats** routine after upgrading.

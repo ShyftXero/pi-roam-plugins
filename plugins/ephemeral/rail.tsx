@@ -17,7 +17,7 @@ export function NewTemporaryChat({ root }: { readonly root: WorkspaceId; readonl
 			hierarchy="tertiary"
 			iconStart={<GhostIcon />}
 			onClick={() => {
-				armBurnerIntent();
+				armBurnerIntent(root);
 				links.open({ kind: "workspace", workspace: root });
 			}}
 			data-ephemeral-new=""

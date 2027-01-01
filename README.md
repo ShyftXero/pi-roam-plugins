@@ -6,7 +6,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi).
 |---|---|---|
 | [Hidden sessions](plugins/hidden/) `lotek.hidden` | Hide a session from the coding sidebar without archiving it | a patched Pi Roam |
 | [System Terminal](plugins/system-terminal/) `lotek.systemterminal` | An owner-only terminal from the sidebar, apart from the current chat | a patched Pi Roam, `rcarmo.webterm` |
-| [Ephemeral Chats](plugins/ephemeral/) `ephemeral` | Temporary chats that archive themselves and are **deleted for good** 10 days later | |
+| [Ephemeral Chats](plugins/ephemeral/) `ephemeral` | Temporary chats that archive themselves when idle (after an hour by default) and are **deleted for good** 10 days later | |
 | [Goal Dock](plugins/goal-dock/) `lotek.goaldock` | The current goal's controls above the composer | `rcarmo.goals`, `rcarmo.plan` |
 
 The patch is in [Hidden sessions](plugins/hidden/); the `rcarmo` plugins are in

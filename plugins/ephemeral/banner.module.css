@@ -1,24 +1,20 @@
-/* The temporary-chat banner: a muted, dashed pill that visibly ages as the chat nears its archive time. */
-
 .pill {
 	display: inline-flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 0.4em;
+	max-inline-size: 100%;
 	padding: 0.15em 0.6em;
 	border-radius: 999px;
-	border: 1px dashed var(--pill-border, color-mix(in srgb, currentColor 35%, transparent));
-	background: var(--pill-bg, color-mix(in srgb, currentColor 6%, transparent));
-	color: var(--pill-fg, inherit);
+	border: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
+	background: color-mix(in srgb, currentColor 6%, transparent);
 	font-size: 0.78rem;
-	line-height: 1.2;
-	white-space: nowrap;
-	letter-spacing: 0.01em;
-	opacity: var(--pill-opacity, 1);
-	transition:
-		opacity 0.6s ease,
-		border-color 0.6s ease,
-		background 0.6s ease,
-		color 0.6s ease;
+	line-height: 1.4;
+}
+
+.pill:has([data-ephemeral-near]) {
+	border-color: color-mix(in srgb, darkorange 60%, currentColor);
+	background: color-mix(in srgb, darkorange 12%, transparent);
 }
 
 .icon {
@@ -37,28 +33,6 @@
 
 .time {
 	font-variant-numeric: tabular-nums;
-	opacity: 0.85;
-}
-
-/* A faint pulse once the chat is past its lifetime and waiting for the next sweep. */
-.due {
-	animation: ephemeral-breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes ephemeral-breathe {
-	0%,
-	100% {
-		opacity: var(--pill-opacity, 1);
-	}
-	50% {
-		opacity: calc(var(--pill-opacity, 1) * 0.55);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.due {
-		animation: none;
-	}
 }
 
 .face {
@@ -66,12 +40,6 @@
 	flex-direction: column;
 	gap: 0.75rem;
 	align-items: flex-start;
-}
-
-.faceRow {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
 }
 
 /* The composer toggle button (off = muted ghost, on = amber). */

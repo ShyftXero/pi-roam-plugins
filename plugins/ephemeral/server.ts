@@ -1,5 +1,5 @@
 // The ephemeral-chats kinds on the server: the store, the board (whose methods wrap the store so a session's worker can
-// reach it), and the per-session tag whose two values the banner reads. The things layer admits callers by the kinds'
+// reach it), and the per-session tag the countdown reads. The things layer admits callers by the kinds'
 // ticks; nothing here checks a caller.
 import { defineFacet, forbidden, Workspace } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
@@ -38,7 +38,7 @@ export function ephemeralServer(interval?: number) {
 		});
 
 		thingServer(host, Tag, {
-			accepts: { 1: {} },
+			accepts: { 1: {}, 2: {} },
 			implement: ({ thing, self }) => {
 				const store = self.get(EphemeralStore, {});
 				const read = () => self.liveQuery(store.tag.one, { tag: thing }, { first: 1 });
@@ -51,6 +51,8 @@ export function ephemeralServer(interval?: number) {
 					ttlDays: () => self.derive([theRow()], ([{ rows }]) => Math.ceil((rows[0]?.ttlMs ?? 0) / DAY)),
 					ttlMs: () => self.derive([theRow()], ([{ rows }]) => rows[0]?.ttlMs ?? 0),
 					createdAt: () => self.derive([theRow()], ([{ rows }]) => rows[0]?.createdAt ?? 0),
+					idle: () => self.derive([theRow()], ([{ rows }]) => rows[0]?.idle ?? false),
+					archivedAt: () => self.derive([theRow()], ([{ rows }]) => rows[0]?.archivedAt ?? 0),
 				};
 			},
 			/**
@@ -64,11 +66,11 @@ export function ephemeralServer(interval?: number) {
 					const ttlMs =
 						input.ttlDays === undefined ? delayMs(await store.getArchiveDelay({}, ctx)) : input.ttlDays * DAY;
 					const createdAt = input.createdAt ?? Date.now();
+					const idle = input.ttlDays === undefined;
 					const { kind, parent } = (await ctx.get(Workspace, { workspace })).info.value;
 					if (kind !== "pi.sessions.session" || parent === null)
 						throw forbidden("ephemeral: only chats can be marked temporary");
-					await store.setTag({ tag: thing, ttlMs, createdAt }, ctx);
-					await store.markSession({ session: workspace, parent, tag: thing, ttlMs, createdAt }, ctx);
+					await store.markSession({ session: workspace, parent, tag: thing, ttlMs, createdAt, idle }, ctx);
 				} finally {
 					store.release();
 				}

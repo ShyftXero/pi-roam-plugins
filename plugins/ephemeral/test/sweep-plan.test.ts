@@ -2,7 +2,7 @@
 // when it was created). Boundaries are inclusive (>=).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DAY, delayMs, HOUR } from "../lifetime.ts";
+import { DAY, DEFAULT_DELAY, delayMs, expectedArchiveAt, HOUR, MINUTE, nextSweepAt } from "../lifetime.ts";
 import type { Row } from "../sweep-plan.ts";
 import { archivesAt, deletesAt, sweepPlan } from "../sweep-plan.ts";
 
@@ -14,6 +14,7 @@ const base = (over: Partial<Row>): Row => ({
 	createdAt: 0,
 	archivedAt: 0,
 	state: "active",
+	idle: false,
 	...over,
 });
 
@@ -80,4 +81,20 @@ test("the hourly deadline is exact and different units resolve to milliseconds",
 	assert.deepEqual(sweepPlan([row], 123 + 2 * HOUR).archive, [row]);
 	assert.equal(delayMs({ count: 3, unit: "day" }), 3 * DAY);
 	assert.equal(delayMs({ count: 2, unit: "week" }), 14 * DAY);
+});
+
+test("new default is one hour since the latest interaction or mark, whichever is later", () => {
+	const row = base({ ttlMs: delayMs(DEFAULT_DELAY), createdAt: 100, idle: true });
+	assert.equal(row.ttlMs, HOUR);
+	assert.equal(archivesAt(row, 0), 100 + HOUR);
+	assert.equal(archivesAt(row, 50), 100 + HOUR);
+	assert.equal(archivesAt(row, 500), 500 + HOUR);
+	assert.equal(archivesAt({ ...row, idle: false }, 500), 100 + HOUR);
+});
+
+test("per-chat countdown aligns with the first scheduled minute at or after its deadline", () => {
+	assert.equal(nextSweepAt(2 * MINUTE), 3 * MINUTE);
+	assert.equal(expectedArchiveAt(3 * MINUTE, 2 * MINUTE), 3 * MINUTE);
+	assert.equal(expectedArchiveAt(3 * MINUTE + 1, 2 * MINUTE), 4 * MINUTE);
+	assert.equal(expectedArchiveAt(MINUTE, 2 * MINUTE), 3 * MINUTE);
 });

@@ -92,12 +92,22 @@ test("existing tag and session rows migrate without changing archive or deletion
 			const rows = await store.sessions({}, context);
 			assert.equal(rows.length, 1);
 			const row = rows[0]!;
-			assert.equal(archivesAt(row), original.createdAt + 3 * DAY);
+			assert.equal(row.idle, false);
+			assert.equal(archivesAt(row, 6 * DAY), original.createdAt + 3 * DAY);
 			assert.equal(deletesAt(row), original.archivedAt + 10 * DAY);
 			const tag = await store.tag.one.page({ tag: original.tag }, 1, context);
-			assert.deepEqual(tag.items, [{ ttlMs: 3 * DAY, createdAt: original.createdAt }]);
+			assert.deepEqual(tag.items, [
+				{ ttlMs: 3 * DAY, createdAt: original.createdAt, idle: false, archivedAt: original.archivedAt },
+			]);
 			await store.markSession(
-				{ session: row.session, parent: row.parent, tag: row.tag, createdAt: row.createdAt, ttlMs: 2 * HOUR },
+				{
+					session: row.session,
+					parent: row.parent,
+					tag: row.tag,
+					createdAt: row.createdAt,
+					ttlMs: 2 * HOUR,
+					idle: true,
+				},
 				context,
 			);
 			store.release();

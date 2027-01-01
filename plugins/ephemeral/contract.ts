@@ -9,6 +9,7 @@
 //     them. The board also exposes the default archive delay.
 import {
 	arr,
+	bool,
 	editor,
 	type IdOf,
 	int,
@@ -29,9 +30,7 @@ import { ephemeralPlugin } from "./plugin.ts";
 export const TagView = ephemeralPlugin.view("tag");
 
 /**
- * A per-session tag: the burner mark. Its lifetime and `createdAt` are set once when the tag is made, and
- * read by the banner. The lifecycle (archived, deleted) is tracked in the plugin's store, which outlives the session's
- * archival; this thing only needs the two values the banner shows.
+ * A per-session tag: the temporary mark read by the countdown. The sweep index outlives archival.
  */
 const TagV1 = ephemeralPlugin.thing("tag", {
 	version: 1,
@@ -43,9 +42,16 @@ const TagV1 = ephemeralPlugin.thing("tag", {
 	input: obj({ ttlDays: int({ min: 1, max: 7 }), createdAt: int({ min: 0 }) }),
 });
 
-export const Tag = TagV1.evolve(
+const TagV2 = TagV1.evolve(
 	(e) => e.addState("ttlMs", int()).changeTick("read", { gives: ["ttlDays", "ttlMs", "createdAt"] }),
 	{ input: obj({ ttlDays: opt(int({ min: 1, max: 7 })), createdAt: opt(int({ min: 0 })) }) },
+);
+
+export const Tag = TagV2.evolve((e) =>
+	e
+		.addState("idle", bool())
+		.addState("archivedAt", int())
+		.changeTick("read", { gives: ["ttlDays", "ttlMs", "createdAt", "idle", "archivedAt"] }),
 );
 
 /** A tag's id. */
@@ -67,17 +73,17 @@ const sessionFields = {
 	/** "active" (still open) or "archived" (awaiting deletion). */
 	state: str(),
 };
-export const SessionRow = obj({ ...sessionFields, ttlMs: int() });
+export const SessionRow = obj({ ...sessionFields, ttlMs: int(), idle: bool() });
 
 /**
  * The seeded board: one in Pi, fixed there. A session's agent holds it (the `use` tick, granted to
  * agents at Viewer), which is what makes the plugin's tools appear in every session and lets the worker reach the store
  * through these methods.
  */
-// A new wire base for the board: rowOf/allRows now return millisecond lifetimes instead of integer days.
+// A new wire base for rowOf/allRows: the row includes whether the timer follows inactivity.
 // Both callers (worker and web) ship with this plugin; the seeded thing keeps its name and role data.
 export const Board = ephemeralPlugin.thing("board", {
-	version: 2,
+	version: 3,
 	state: { archiveDelay: ArchiveDelay },
 	methods: {
 		setArchiveDelay: method(ArchiveDelay),

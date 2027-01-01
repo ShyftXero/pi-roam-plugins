@@ -12,9 +12,14 @@ export const LIFETIMES = [1, 3, 7];
 
 export type Row = Static<typeof SessionRow>;
 
-/** When session `row` archives (epoch ms). */
-export function archivesAt(row: Pick<Row, "createdAt" | "ttlMs">): number {
-	return row.createdAt + row.ttlMs;
+/** Earliest archive time (epoch ms). Before there is a message, start at the mark. */
+export function archivesAt(row: Pick<Row, "createdAt" | "ttlMs" | "idle">, touchedAt = 0): number {
+	return (row.idle ? Math.max(row.createdAt, touchedAt) : row.createdAt) + row.ttlMs;
+}
+
+/** Prefer the busy count too: a failed conversation can coexist with another that's still running. */
+export function isWorking({ attention, summary }: { attention: string; summary: { busy?: unknown } | null }): boolean {
+	return attention === "working" || (typeof summary?.busy === "number" && summary.busy > 0);
 }
 
 /** When session `row` is deleted (epoch ms), or 0 while it has not archived. */
@@ -22,7 +27,7 @@ export function deletesAt(row: Pick<Row, "archivedAt">): number {
 	return row.archivedAt > 0 ? row.archivedAt + DELETE_AFTER_DAYS * DAY : 0;
 }
 
-/** The sweep's plan at time `now`: which rows to archive, which to delete, and how many stay. */
+/** Candidates from the index alone; the executor checks live activity before archiving. */
 export function sweepPlan(rows: readonly Row[], now: number): { archive: Row[]; delete: Row[]; active: number } {
 	const archive: Row[] = [];
 	const toDelete: Row[] = [];

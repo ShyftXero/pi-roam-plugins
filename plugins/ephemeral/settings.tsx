@@ -9,6 +9,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useId, useState } from "react";
 import type { Board } from "./contract.ts";
+import { NextSweepCountdown } from "./countdown.tsx";
 import { type ArchiveDelay, MAX_COUNT, UNITS } from "./lifetime.ts";
 import { messages } from "./messages.ts";
 import styles from "./settings.module.css";
@@ -99,6 +100,9 @@ export function ArchiveDelaySettings({ held, readOnly }: ThingSettingsProps<type
 					</div>
 				</form>
 			)}
+			<RowNote>
+				<NextSweepCountdown />
+			</RowNote>
 			<RowNote>{t("boardBlurb")}</RowNote>
 		</Stack>
 	);

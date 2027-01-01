@@ -1,9 +1,9 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "ephemeral",
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"title": "Ephemeral Chats",
-	"description": "Burner sessions that auto-archive after a configurable delay in hours, days, or weeks and are permanently deleted 10 days after archiving. Sessions you tag ephemeral visibly age and show a temporary-chat banner; an hourly sweep processes every ephemeral session.",
+	"description": "Temporary chats auto-archive after a configurable idle period (one hour by default). Each chat shows its archive countdown. The Pi server sweeps every minute with no model calls and deletes chats 10 days after archival.",
 	"requires": [
 		"pi.coding",
 		"pi.harness",
