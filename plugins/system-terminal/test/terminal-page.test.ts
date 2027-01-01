@@ -175,3 +175,27 @@ test('window moves and resizes its mounted pane, restores its bounds, and fits a
     assert.equal(await samePane(), true);
   });
 });
+
+for (const [name, viewport] of [['phone', PHONE], ['desktop', DESKTOP]] as const) {
+  test(`the machine picker of the start button opens above the window (${name})`, { timeout: 60_000 }, async () => {
+    await withTerminalPage(async b => {
+      await b.click(selector);
+      const start = `${pane} [data-webterm-empty-open]`, row = '[data-command-row]';
+      await b.wait(`document.querySelector('${start}')`);
+      await b.size(viewport);
+      await painted(b);
+      if (viewport.phone) {
+        const { width, height } = await b.box(start);
+        assert.ok(width >= 44 && height >= 44, `start button is ${width}×${height}`);
+      }
+      await b.click(start);
+      await b.wait(`document.querySelector('${row}')`);
+      await b.evaluate(`Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))).then(() => {})`);
+      const at = await b.box(row);
+      const x = at.x + at.width / 2, y = at.y + at.height / 2;
+      assert.ok(await b.evaluate(`document.querySelector('${row}').contains(document.elementFromPoint(${x}, ${y}))`), 'the picker is covered by the window');
+      await b.click(row);
+      await b.wait(`document.querySelector('${start}').hasAttribute('data-started')`);
+    });
+  });
+}
