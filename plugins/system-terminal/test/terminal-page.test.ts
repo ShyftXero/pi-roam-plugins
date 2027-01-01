@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { BACKGROUND_CONTEXT as context } from '@earendil-works/pi-roam/v1';
 import { makeWorkspace,Things } from '@earendil-works/pi-roam/v1/server';
 import { SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
-import { openPage, owner, DESKTOP, PHONE, type Browser } from '@earendil-works/pi-roam/v1/testing';
+import { openPage, owner, DESKTOP, PHONE, type Browser, type Viewport } from '@earendil-works/pi-roam/v1/testing';
 const path = (s:string) => fileURLToPath(new URL(s, import.meta.url));
 const selector = '[data-coding-sidebar] [data-lotek-terminal-button]';
+const drawerButton = '[data-lotek-terminal-button]'; // A phone's sidebar is a drawer, without data-coding-sidebar.
 const dialog = '[data-lotek-terminal-dialog]';
 const title = `${dialog} [data-window-drag]`;
 const grip = `${dialog} [data-window-resize]`;
@@ -18,19 +19,21 @@ const restore = `${dialog} button[aria-label="Restore terminal"]`;
 const close = `${dialog} button[aria-label="Close terminal"]`;
 const pane = `${dialog} [data-test-ghostty]`;
 
-async function withTerminalPage(run: (b: Browser, workspace: string) => Promise<void>) {
+async function withTerminalPage(run: (b: Browser, workspace: string) => Promise<void>, viewport: Viewport = DESKTOP) {
   const root=await mkdtemp(join(tmpdir(),'system-terminal-browser-'));
   let page;
   try {
     const stub=join(root,'rcarmo.webterm'); await cp(path('./stubs/rcarmo.webterm/'),stub,{recursive:true});
-    page=await openPage({plugins:[path('../'),stub],as:owner,viewport:DESKTOP},context);
+    page=await openPage({plugins:[path('../'),stub],as:owner,viewport},context);
     const chat=await page.server.host.root(async ctx=>{
       const things=await ctx.get(Things,{});const pi=await things.pi({},ctx);
       const {workspace}=await makeWorkspace(things,SessionWorkspace,{workspace:pi,name:'Fixture chat',input:{},by:{kind:'person',person:page!.as.person}},ctx);
       return {pi,workspace};
     },context);
     await page.open(`/w/${chat.pi}/${chat.workspace}`);
-    await page.browser.wait(`document.querySelector('${selector}')`);
+    // On a phone the button is in the sidebar's drawer: open it first, as a person does, so it mounts before the window.
+    if (viewport.phone) await page.browser.click('[data-coding-rail-open]');
+    await page.browser.settled(viewport.phone ? drawerButton : selector);
     await run(page.browser, chat.workspace);
     assert.deepEqual(page.browser.errors, []);
   } finally {await page?.close(context);await rm(root,{recursive:true,force:true});}
@@ -179,10 +182,9 @@ test('window moves and resizes its mounted pane, restores its bounds, and fits a
 for (const [name, viewport] of [['phone', PHONE], ['desktop', DESKTOP]] as const) {
   test(`the machine picker of the start button opens above the window (${name})`, { timeout: 60_000 }, async () => {
     await withTerminalPage(async b => {
-      await b.click(selector);
+      await b.click(viewport.phone ? drawerButton : selector);
       const start = `${pane} [data-webterm-empty-open]`, row = '[data-command-row]';
       await b.wait(`document.querySelector('${start}')`);
-      await b.size(viewport);
       await painted(b);
       if (viewport.phone) {
         const { width, height } = await b.box(start);
@@ -196,6 +198,6 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', DESKTOP]] as const
       assert.ok(await b.evaluate(`document.querySelector('${row}').contains(document.elementFromPoint(${x}, ${y}))`), 'the picker is covered by the window');
       await b.click(row);
       await b.wait(`document.querySelector('${start}').hasAttribute('data-started')`);
-    });
+    }, viewport);
   });
 }
