@@ -1,6 +1,8 @@
 .trigger { display:inline-grid; place-items:center; inline-size:1.9rem; block-size:1.9rem; border:0; border-radius:.4rem; color:inherit; background:transparent; cursor:pointer; }
 .trigger:hover,.trigger:focus-visible { background:color-mix(in srgb,currentColor 12%,transparent); }
-.stage { position:fixed; z-index:calc(var(--semantic-number-layer-overlay,100) - 1); inset:0 auto auto 0; width:100vw; height:100dvh; box-sizing:border-box; padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); pointer-events:none; }
+/* No z-index: the page root is isolated, and overlays opened from this window come later in the body. On phones
+ * the machine picker is a drawer without a z-index, so any z-index here would cover it. */
+.stage { position:fixed; inset:0 auto auto 0; width:100vw; height:100dvh; box-sizing:border-box; padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); pointer-events:none; }
 .area { position:relative; width:100%; height:100%; }
 .dialog { position:absolute; pointer-events:auto; display:grid; grid-template-rows:auto minmax(0,1fr) auto; box-shadow:0 8px 48px #0005; box-sizing:border-box; padding:0; border:1px solid color-mix(in srgb,currentColor 30%,transparent); border-radius:.7rem; background:#0a0a0a; color:#ecf0ed; color-scheme:dark; container-type:inline-size;
   /* Ghostty paints its canvas from these inherited tokens, not the overlay background. */
@@ -55,4 +57,7 @@
   .title { display:flex; flex-direction:column; justify-content:center; }
   .header button { min-width:44px; }
   .grip { width:48px; height:32px; }
+  /* Webterm's start button is 24px high. Its attribute was checked against Webterm 0.1.16 (rcarmo/pi-roam-plugins at
+   * 871e938): if Webterm renames it, this rule and the test's stub must follow. */
+  .body [data-webterm-empty-open] { min-block-size:48px; min-inline-size:9rem; }
 }
